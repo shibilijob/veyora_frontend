@@ -1,29 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { getProducts } from "../services/catalogService";
-
-const products = getProducts();
-const productIds = new Set(products.map((product) => product.id));
-const validCart = (cart) =>
-  Array.isArray(cart)
-    ? cart.filter((line) => {
-        const product = products.find((item) => item.id === line?.productId);
-        return (
-          line &&
-          typeof line.key === "string" &&
-          product &&
-          Number.isInteger(line.quantity) &&
-          line.quantity > 0 &&
-          line.quantity <= product.stock &&
-          typeof line.variant === "string" &&
-          (!product.variants?.length || product.variants.includes(line.variant))
-        );
-      })
-    : [];
-const validWishlist = (wishlist) =>
-  Array.isArray(wishlist)
-    ? wishlist.filter((id) => typeof id === "string" && productIds.has(id))
-    : [];
+import { cartApi, wishlistApi } from "../api";
+import { normalizeProduct } from "../services/catalogService";
+import { useAuthStore } from "./useAuthStore";
 
 const safeStorage = {
   getItem: (name) => {
@@ -49,15 +28,149 @@ const safeStorage = {
   },
 };
 
+function mapRemoteCartItems(remoteCart, previousCart = []) {
+  const variantByProductId = new Map(
+    previousCart.map((line) => [line.productId, line.variant || ""])
+  );
+  const items = Array.isArray(remoteCart?.items) ? remoteCart.items : [];
+  return items
+    .map((item) => {
+      const product = normalizeProduct(item.product);
+      if (!product) return null;
+      const variant = variantByProductId.get(product.id) || "";
+      return {
+        key: `${product.id}:${variant}`,
+        productId: product.id,
+        variant,
+        quantity: item.quantity,
+        product,
+      };
+    })
+    .filter(Boolean);
+}
+
+function mapRemoteWishlist(remoteWishlist) {
+  const products = Array.isArray(remoteWishlist?.products)
+    ? remoteWishlist.products.map(normalizeProduct).filter(Boolean)
+    : [];
+  return {
+    wishlist: products.map((p) => p.id),
+    wishlistItems: products,
+  };
+}
+
+const isValidGuestLine = (line) =>
+  line &&
+  typeof line.key === "string" &&
+  typeof line.productId === "string" &&
+  Number.isInteger(line.quantity) &&
+  line.quantity > 0;
+
 export const useShopStore = create(
   persist(
     (set, get) => ({
       cart: [],
       wishlist: [],
-      addToCart: (product, variant, quantity = 1) =>
+      wishlistItems: [],
+      syncing: false,
+      syncError: null,
+
+      syncFromBackend: async () => {
+        if (!useAuthStore.getState().isAuthenticated) return;
+        set({ syncing: true, syncError: null });
+        try {
+          const [cartRes, wishlistRes] = await Promise.all([
+            cartApi.getCart(),
+            wishlistApi.getWishlist(),
+          ]);
+          const mappedCart = mapRemoteCartItems(cartRes.data, get().cart);
+          const mappedWishlist = mapRemoteWishlist(wishlistRes.data);
+          set({
+            cart: mappedCart,
+            ...mappedWishlist,
+            syncing: false,
+          });
+        } catch (err) {
+          set({
+            syncing: false,
+            syncError: err?.message || "Failed to sync your bag and wishlist.",
+          });
+        }
+      },
+
+      syncOnLogin: async () => {
+        if (!useAuthStore.getState().isAuthenticated) return;
+        set({ syncing: true, syncError: null });
+        try {
+          const guestCart = get().cart;
+          const guestWishlistIds = get().wishlist;
+
+          let cartRes;
+          if (guestCart.length > 0) {
+            const payload = guestCart.map((line) => ({
+              productId: line.productId,
+              quantity: line.quantity,
+            }));
+            cartRes = await cartApi.mergeCart(payload);
+          } else {
+            cartRes = await cartApi.getCart();
+          }
+
+          let wishlistRes = await wishlistApi.getWishlist();
+          const serverIds = new Set(
+            (wishlistRes?.data?.products || []).map((p) => p._id || p.id)
+          );
+          for (const guestId of guestWishlistIds) {
+            if (!serverIds.has(guestId)) {
+              try {
+                const toggled = await wishlistApi.toggleWishlist(guestId);
+                wishlistRes = { data: toggled.data };
+              } catch {
+                // Skip unavailable product IDs during wishlist sync
+              }
+            }
+          }
+
+          const mappedCart = mapRemoteCartItems(cartRes.data, guestCart);
+          const mappedWishlist = mapRemoteWishlist(wishlistRes.data);
+          set({
+            cart: mappedCart,
+            ...mappedWishlist,
+            syncing: false,
+          });
+        } catch (err) {
+          set({
+            syncing: false,
+            syncError: err?.message || "Failed to sync your account data.",
+          });
+        }
+      },
+
+      clearOnLogout: () => {
+        set({
+          cart: [],
+          wishlist: [],
+          wishlistItems: [],
+          syncError: null,
+        });
+      },
+
+      addToCart: async (product, variant = "", quantity = 1) => {
+        if (!product || !product.stock) return;
+        const productId = product.id || product._id;
+        const key = `${productId}:${variant || ""}`;
+
+        if (useAuthStore.getState().isAuthenticated) {
+          const res = await cartApi.addToCart(productId, quantity);
+          const mapped = mapRemoteCartItems(res.data, [
+            ...get().cart,
+            { productId, variant: variant || "" },
+          ]);
+          set({ cart: mapped, syncError: null });
+          return;
+        }
+
         set((state) => {
-          if (!product.stock) return state;
-          const key = `${product.id}:${variant || ""}`;
           const existing = state.cart.find((line) => line.key === key);
           const stock = product.stock;
           return {
@@ -67,26 +180,39 @@ export const useShopStore = create(
                     ? {
                         ...line,
                         quantity: Math.min(stock, line.quantity + quantity),
+                        product,
                       }
-                    : line,
+                    : line
                 )
               : [
                   ...state.cart,
                   {
                     key,
-                    productId: product.id,
+                    productId,
                     variant: variant || "",
                     quantity: Math.max(1, Math.min(stock, quantity)),
+                    product,
                   },
                 ],
           };
-        }),
-      updateQuantity: (key, quantity) =>
+        });
+      },
+
+      updateQuantity: async (key, quantity) => {
+        const line = get().cart.find((item) => item.key === key);
+        if (!line) return;
+
+        if (useAuthStore.getState().isAuthenticated) {
+          const res = await cartApi.updateItemQuantity(line.productId, quantity);
+          set({
+            cart: mapRemoteCartItems(res.data, get().cart),
+            syncError: null,
+          });
+          return;
+        }
+
         set((state) => {
-          const line = state.cart.find((item) => item.key === key);
-          const stock =
-            products.find((product) => product.id === line?.productId)?.stock ||
-            0;
+          const stock = line.product?.stock ?? 0;
           return {
             cart:
               quantity < 1 || stock === 0
@@ -94,52 +220,147 @@ export const useShopStore = create(
                 : state.cart.map((item) =>
                     item.key === key
                       ? { ...item, quantity: Math.min(stock, quantity) }
-                      : item,
+                      : item
                   ),
           };
-        }),
-      removeFromCart: (key) =>
+        });
+      },
+
+      removeFromCart: async (key) => {
+        const line = get().cart.find((item) => item.key === key);
+        if (!line) return;
+
+        if (useAuthStore.getState().isAuthenticated) {
+          const res = await cartApi.removeItem(line.productId);
+          set({
+            cart: mapRemoteCartItems(res.data, get().cart),
+            syncError: null,
+          });
+          return;
+        }
+
         set((state) => ({
-          cart: state.cart.filter((line) => line.key !== key),
-        })),
-      clearCart: () => set({ cart: [] }),
-      toggleWishlist: (id) =>
-        set((state) => ({
-          wishlist: state.wishlist.includes(id)
-            ? state.wishlist.filter((item) => item !== id)
-            : [...state.wishlist, id],
-        })),
-      removeFromWishlist: (id) =>
+          cart: state.cart.filter((item) => item.key !== key),
+        }));
+      },
+
+      clearCart: async () => {
+        if (useAuthStore.getState().isAuthenticated) {
+          try {
+            await cartApi.clearCart();
+          } catch {
+            /* Backend order creation already clears the cart. */
+          }
+        }
+        set({ cart: [] });
+      },
+
+      toggleWishlist: async (productOrId) => {
+        const isObj = typeof productOrId === "object" && productOrId !== null;
+        const id = isObj ? productOrId.id || productOrId._id : productOrId;
+        if (!id) return;
+
+        if (useAuthStore.getState().isAuthenticated) {
+          const res = await wishlistApi.toggleWishlist(id);
+          set({
+            ...mapRemoteWishlist(res.data),
+            syncError: null,
+          });
+          return;
+        }
+
+        set((state) => {
+          const exists = state.wishlist.includes(id);
+          return {
+            wishlist: exists
+              ? state.wishlist.filter((item) => item !== id)
+              : [...state.wishlist, id],
+            wishlistItems: exists
+              ? state.wishlistItems.filter((item) => item.id !== id)
+              : isObj
+                ? [...state.wishlistItems, productOrId]
+                : state.wishlistItems,
+          };
+        });
+      },
+
+      removeFromWishlist: async (id) => {
+        if (useAuthStore.getState().isAuthenticated) {
+          if (get().wishlist.includes(id)) {
+            const res = await wishlistApi.toggleWishlist(id);
+            set({ ...mapRemoteWishlist(res.data), syncError: null });
+          }
+          return;
+        }
         set((state) => ({
           wishlist: state.wishlist.filter((item) => item !== id),
-        })),
+          wishlistItems: state.wishlistItems.filter((item) => item.id !== id),
+        }));
+      },
+
+      moveWishlistToBag: async (product, variant = "") => {
+        const productId = product.id || product._id;
+        if (useAuthStore.getState().isAuthenticated) {
+          const res = await wishlistApi.moveToBag(productId);
+          const mappedCart = mapRemoteCartItems(res.data.cart, [
+            ...get().cart,
+            { productId, variant },
+          ]);
+          const mappedWishlist = mapRemoteWishlist(res.data.wishlist);
+          set({
+            cart: mappedCart,
+            ...mappedWishlist,
+            syncError: null,
+          });
+          return;
+        }
+
+        await get().addToCart(product, variant, 1);
+        await get().removeFromWishlist(productId);
+      },
+
       cartCount: () => get().cart.reduce((sum, line) => sum + line.quantity, 0),
+
       subtotal: () =>
         get().cart.reduce(
-          (sum, line) =>
-            sum +
-            (products.find((product) => product.id === line.productId)?.price ||
-              0) *
-              line.quantity,
-          0,
+          (sum, line) => sum + (line.product?.price || 0) * line.quantity,
+          0
         ),
     }),
     {
-      name: "veyora-shop-v1",
-      version: 1,
+      name: "veyora-shop-v2",
+      version: 2,
       storage: createJSONStorage(() => safeStorage),
-      partialize: (state) => ({ cart: state.cart, wishlist: state.wishlist }),
+      partialize: (state) => ({
+        cart: state.cart,
+        wishlist: state.wishlist,
+        wishlistItems: state.wishlistItems,
+      }),
       migrate: (persisted) => ({
-        cart: validCart(persisted?.cart),
-        wishlist: validWishlist(persisted?.wishlist),
+        cart: Array.isArray(persisted?.cart)
+          ? persisted.cart.filter(isValidGuestLine)
+          : [],
+        wishlist: Array.isArray(persisted?.wishlist)
+          ? persisted.wishlist.filter((id) => typeof id === "string")
+          : [],
+        wishlistItems: Array.isArray(persisted?.wishlistItems)
+          ? persisted.wishlistItems.filter((p) => p && typeof p.id === "string")
+          : [],
       }),
       merge: (persisted, current) => ({
         ...current,
-        cart: validCart(persisted?.cart),
-        wishlist: validWishlist(persisted?.wishlist),
+        cart: Array.isArray(persisted?.cart)
+          ? persisted.cart.filter(isValidGuestLine)
+          : [],
+        wishlist: Array.isArray(persisted?.wishlist)
+          ? persisted.wishlist.filter((id) => typeof id === "string")
+          : [],
+        wishlistItems: Array.isArray(persisted?.wishlistItems)
+          ? persisted.wishlistItems.filter((p) => p && typeof p.id === "string")
+          : [],
       }),
-    },
-  ),
+    }
+  )
 );
 
 export const useCartStore = useShopStore;

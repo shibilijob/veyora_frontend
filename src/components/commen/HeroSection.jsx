@@ -1,76 +1,103 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getCategoryBySlug } from "../../services/catalogService";
-import watchBanner from "../../assets/hero_add1.webp";
-import perfumeBanner from "../../assets/hero_add2.webp";
+import { motion } from "framer-motion";
+import veyoraBag from "../../assets/veyora_bag.png";
 
-const perfumes = getCategoryBySlug("perfumes");
-const accessories = getCategoryBySlug("accessories");
-const promotions = [
-  {
-    category: accessories,
-    image: watchBanner,
-    alt: "Smartwatch promotional banner",
-    imagePosition: "center",
-  },
-  {
-    category: perfumes,
-    image: perfumeBanner,
-    alt: "Perfume promotional banner",
-    imagePosition: "center",
-  },
-];
+const luxuryEase = [0.16, 1, 0.3, 1];
 
 export default function HeroSection() {
   return (
     <section
-      className="grid min-h-0 grid-cols-1 bg-[#f7f5f0] lg:min-h-[480px] lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]"
+      className="grid min-h-0 grid-cols-1 overflow-hidden bg-[#f7f5f0] lg:min-h-[520px] lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)]"
       aria-label="Discover Veyora.lux"
     >
+      {/* Left Content */}
       <div className="flex min-h-0 flex-col items-start justify-center px-[7%] pt-12 pb-8 sm:px-[8%] sm:py-[60px] lg:py-[75px] lg:pl-[max(10%,calc((100vw-1200px)/2))]">
-        <p className="eyebrow mb-[14px] lg:mb-5">
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: luxuryEase, delay: 0.1 }}
+          className="eyebrow mb-[14px] lg:mb-5"
+        >
           A MORE CONSIDERED COLLECTION
-        </p>
+        </motion.p>
+
         <h1 className="mb-[15px] font-[var(--serif)] text-[clamp(34px,10.2vw,52px)] leading-[1.08] tracking-[-.035em] sm:mb-5 sm:text-[clamp(42px,5vw,68px)]">
-          Refined details.
-          <br />
-          <em className="font-normal text-[#93774d]">Lasting presence.</em>
+          <span className="block overflow-hidden pb-1">
+            <motion.span
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.9, ease: luxuryEase, delay: 0.15 }}
+              className="block"
+            >
+              Refined details.
+            </motion.span>
+          </span>
+          <span className="block overflow-hidden pb-1">
+            <motion.span
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.9, ease: luxuryEase, delay: 0.25 }}
+              className="block"
+            >
+              <em className="font-normal text-[#93774d]">Lasting presence.</em>
+            </motion.span>
+          </span>
         </h1>
-        <p className="mb-[19px] max-w-[440px] text-[11px] leading-[1.8] text-[#66645d] sm:text-[13px] sm:leading-[1.9] sm:mb-[27px]">
+
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.85, ease: luxuryEase, delay: 0.35 }}
+          className="mb-[19px] max-w-[440px] text-[11px] leading-[1.8] text-[#66645d] sm:mb-[27px] sm:text-[13px] sm:leading-[1.9]"
+        >
           Perfumes, belts, footwear and accessories, selected to bring a little
           more intention to the way you move through the world.
-        </p>
-        <Link
-          className="button button-dark mt-px min-h-11 px-[17px] text-[9px] sm:min-h-12 sm:px-[22px] sm:text-[10px]"
-          to="/shop"
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.85, ease: luxuryEase, delay: 0.45 }}
         >
-          Discover the collection <ArrowRight size={16} />
-        </Link>
+          <Link
+            className="group button button-dark mt-px inline-flex min-h-11 items-center gap-2 px-[17px] text-[9px] transition-all duration-300 sm:min-h-12 sm:px-[22px] sm:text-[10px]"
+            to="/shop"
+          >
+            <span>Discover the collection</span>
+            <ArrowRight
+              size={16}
+              className="transition-transform duration-300 ease-out group-hover:translate-x-1"
+            />
+          </Link>
+        </motion.div>
       </div>
+
+      {/* Right Side - Flush to the right edge so the arm enters naturally */}
       <div
-        className="grid min-w-0 grid-cols-1 gap-3 px-[5.5%] pb-6 sm:px-4 sm:py-4 lg:grid-rows-[repeat(2,minmax(0,1fr))] lg:px-0 lg:py-[18px] lg:pr-[6.1%]"
-        aria-label="Featured collections"
+        className="relative flex min-h-[300px] items-center justify-end pl-[7%] pr-0 pb-10 sm:min-h-[380px] sm:py-8 lg:min-h-0 lg:py-0"
+        aria-label="Veyora Luxury Collection"
       >
-        {promotions.map(
-          ({ category, image, alt, imagePosition }, index) => (
-            <Link
-              className="group relative isolate block min-h-[125px] w-full min-w-0 overflow-hidden rounded-xl bg-[#173a37] text-white lg:min-h-0"
-              key={category.slug}
-              to={`/shop/${category.slug}`}
-            >
-              <img
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
-                src={image}
-                alt={alt}
-                loading={index ? "lazy" : "eager"}
-                style={{ objectPosition: imagePosition }}
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            </Link>
-          ),
-        )}
+        <motion.div
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 1.1, ease: luxuryEase, delay: 0.25 }}
+          className="relative flex w-full max-w-[460px] items-center justify-end lg:max-w-[540px]"
+        >
+          <motion.img
+            src={veyoraBag}
+            alt="Veyora.lux Signature Shopping Bag"
+            fetchPriority="high"
+            decoding="async"
+            animate={{ y: [-5, 5, -5], rotate: [0, -0.8, 0] }}
+            transition={{
+              duration: 5.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="h-auto w-full object-contain object-right drop-shadow-[0_20px_28px_rgba(23,58,55,0.14)]"
+          />
+        </motion.div>
       </div>
     </section>
   );

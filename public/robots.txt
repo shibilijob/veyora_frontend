@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /shop
+Allow: /product/
+Allow: /about
+Allow: /contact
+Allow: /shipping-returns
+Allow: /privacy
+Allow: /terms
+
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-confirmation
+Disallow: /orders
+Disallow: /account
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /wishlist
+
+Sitemap: /sitemap.xml
