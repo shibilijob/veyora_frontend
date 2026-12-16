@@ -1,17 +1,27 @@
 import { Link } from "react-router-dom";
 import collectionBanner from "../../assets/banner add.png";
+import { RevealOnScroll } from "./MotionPrimitives";
 
 function BannerAdd() {
   return (
-    <section className="section py-0" aria-label="Featured collection promotion">
-      <Link className="block overflow-hidden rounded-3xl" to="/shop">
-        <img
-          className="block h-[180px] w-full object-cover sm:h-[240px] lg:h-[300px]"
-          src={collectionBanner}
-          alt="Explore the Veyora.lux collection"
-          loading="lazy"
-        />
-      </Link>
+    <section
+      className="mb-10 w-full bg-[#0e302c] sm:mb-14 lg:mb-16"
+      aria-label="Featured collection promotion"
+    >
+      <RevealOnScroll y={28} className="w-full">
+        <Link
+          className="block h-[130px] w-full overflow-hidden bg-[#0e302c] sm:h-[210px] md:h-[260px] lg:h-[320px]"
+          to="/shop"
+        >
+          <img
+            className="block h-full w-full object-fill"
+            src={collectionBanner}
+            alt="Explore the Veyora.lux collection"
+            loading="lazy"
+            decoding="async"
+          />
+        </Link>
+      </RevealOnScroll>
     </section>
   );
 }

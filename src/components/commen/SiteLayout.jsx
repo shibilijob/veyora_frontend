@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Heart,
@@ -6,24 +6,31 @@ import {
   LogIn,
   Search,
   ShoppingBag,
+  User,
   X,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { getCategories } from "../../services/catalogService";
+import { MotionConfig } from "framer-motion";
+import { useAuthStore } from "../../store/useAuthStore";
+import { useCatalogStore } from "../../store/useCatalogStore";
 import { useShopStore } from "../../store/useShopStore";
+import { ScrollProgress } from "./MotionPrimitives";
 import brandLogo from "../../assets/logo_tight.png";
-
-const categories = getCategories();
 
 export function Header() {
   const count = useShopStore((state) =>
     state.cart.reduce((sum, line) => sum + line.quantity, 0),
   );
   const wishCount = useShopStore((state) => state.wishlist.length);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+
+  const firstName = user?.name ? user.name.trim().split(/\s+/)[0] : "Account";
+  const accountPath = isAuthenticated ? "/account" : "/login";
 
   function submitSearch(event) {
     event.preventDefault();
@@ -69,6 +76,14 @@ export function Header() {
             >
               Our story
             </Link>
+            {isAuthenticated && user?.role === "admin" && (
+              <Link
+                to="/admin"
+                className={`relative flex h-[76px] items-center text-[11px] tracking-[.1em] text-[#8fd0d1] hover:text-white focus-visible:outline-2 focus-visible:outline-[#389fa4] ${pathname.startsWith("/admin") ? "after:absolute after:bottom-[22px] after:left-0 after:right-0 after:h-0.5 after:bg-[#389fa4] after:content-['']" : ""}`}
+              >
+                Admin
+              </Link>
+            )}
           </nav>
           <Link
             to="/"
@@ -79,6 +94,7 @@ export function Header() {
               className="h-[42px] w-[132px] object-contain max-[700px]:h-[34px] max-[700px]:w-[108px]"
               src={brandLogo}
               alt="Veyora.lux"
+              decoding="async"
             />
           </Link>
           <div className="flex items-center justify-self-end gap-[21px] max-[700px]:gap-0">
@@ -105,11 +121,11 @@ export function Header() {
             </Link>
             <Link
               className="relative flex items-center gap-[7px] text-[11px] tracking-[.1em] text-white hover:text-[#8fd0d1] focus-visible:outline-2 focus-visible:outline-[#389fa4] max-[700px]:hidden"
-              to="/login"
-              aria-label="Login"
+              to={accountPath}
+              aria-label={isAuthenticated ? `Account, ${firstName}` : "Login"}
             >
-              <LogIn size={19} />
-              <span>Login</span>
+              {isAuthenticated ? <User size={19} /> : <LogIn size={19} />}
+              <span>{isAuthenticated ? firstName : "Login"}</span>
             </Link>
             <Link
               className="relative inline-flex h-9 items-center justify-center gap-[7px] leading-none text-[11px] tracking-[.1em] text-white hover:text-[#8fd0d1] focus-visible:outline-2 focus-visible:outline-[#389fa4] max-[700px]:h-8 max-[700px]:p-1.5"
@@ -181,11 +197,17 @@ export function Header() {
         </Link>
         <Link
           className="flex flex-col items-center justify-center gap-[3px] text-[#666259]"
-          to="/login"
-          aria-label="Login"
+          to={accountPath}
+          aria-label={isAuthenticated ? "Account" : "Login"}
         >
-          <LogIn className="h-[18px] w-[18px] stroke-[1.5]" />
-          <small className="text-[8px] tracking-[.06em]">Login</small>
+          {isAuthenticated ? (
+            <User className="h-[18px] w-[18px] stroke-[1.5]" />
+          ) : (
+            <LogIn className="h-[18px] w-[18px] stroke-[1.5]" />
+          )}
+          <small className="text-[8px] tracking-[.06em]">
+            {isAuthenticated ? "Account" : "Login"}
+          </small>
         </Link>
         <Link
           className="flex flex-col items-center justify-center gap-[3px] text-[#666259]"
@@ -215,6 +237,7 @@ export function Header() {
 const DISPLAY_YEAR = new Date().getFullYear();
 
 export function Footer() {
+  const categories = useCatalogStore((state) => state.categories);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
@@ -234,24 +257,13 @@ export function Footer() {
             Thoughtful pieces for the moments that make a day yours.
           </p>
           <div className="flex gap-4 text-[10px] text-[#e4dbc8]">
-            <a
-              href="#instagram"
-              onClick={(event) => event.preventDefault()}
-              aria-label="Instagram link placeholder"
-            >
-              Instagram ↗
-            </a>
-            <a
-              href="#pinterest"
-              onClick={(event) => event.preventDefault()}
-              aria-label="Pinterest link placeholder"
-            >
-              Pinterest ↗
-            </a>
+            <Link to="/shop" className="hover:text-white">
+              The Collection ↗
+            </Link>
+            <Link to="/about" className="hover:text-white">
+              Journal ↗
+            </Link>
           </div>
-          <small className="mt-[9px] block text-[9px] text-[#9da79f]">
-            Social links to be added
-          </small>
         </div>
         <div className="flex flex-col gap-3">
           <h3 className="mb-1.5 font-[var(--serif)] text-[17px]">Explore</h3>
@@ -306,7 +318,7 @@ export function Footer() {
             Order history
           </Link>
         </div>
-        <div className="max-w-[440px] max-[1000px]:col-span-full">
+        <div className="max-[440px] max-[1000px]:col-span-full">
           <p className="mb-2.5 text-[9px] tracking-[.2em] text-[#c2a46f]">
             A NOTE FROM VEYORA
           </p>
@@ -345,7 +357,7 @@ export function Footer() {
           >
             {subscribed
               ? "Thank you. You are on the list."
-              : "Newsletter preview · No email is sent in this demo."}
+              : "Receive seasonal collection notes."}
           </small>
         </div>
       </div>
@@ -362,11 +374,36 @@ export function Footer() {
 }
 
 export function Shell({ children }) {
+  const { pathname } = useLocation();
+  const checkSession = useAuthStore((state) => state.checkSession);
+  const fetchCategories = useCatalogStore((state) => state.fetchCategories);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  useEffect(() => {
+    let active = true;
+    checkSession().then((user) => {
+      if (active && user) {
+        useShopStore.getState().syncFromBackend();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [checkSession]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <ScrollProgress />
       <Header />
       <main className="min-h-[42vh]">{children}</main>
       <Footer />
-    </>
+    </MotionConfig>
   );
 }
