@@ -1,0 +1,62 @@
+/* Match the previous motion curves, starting at paint without waiting for hydration. */
+@keyframes enter {
+  from {
+    opacity: var(--start-opacity, 0);
+    transform: translate(var(--start-x, 0), var(--start-y, 0));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+}
+
+.eyebrow,
+.firstLine,
+.secondLine,
+.description,
+.action,
+.bag {
+  animation: enter var(--duration) cubic-bezier(.16, 1, .3, 1) var(--delay) backwards;
+}
+
+.eyebrow {
+  --start-y: 12px;
+  --duration: .8s;
+  --delay: .1s;
+}
+
+.firstLine,
+.secondLine {
+  --start-opacity: 1;
+  --start-y: 100%;
+  --duration: .9s;
+  --delay: .15s;
+}
+
+.secondLine {
+  --delay: .25s;
+}
+
+.description,
+.action {
+  --start-y: 14px;
+  --duration: .85s;
+  --delay: .35s;
+}
+
+.action {
+  --delay: .45s;
+}
+
+.bag {
+  --start-x: 40px;
+  --duration: 1.1s;
+  --delay: .25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyebrow, .firstLine, .secondLine, .description, .action, .bag {
+    --start-x: 0px;
+    --start-y: 0px;
+  }
+}

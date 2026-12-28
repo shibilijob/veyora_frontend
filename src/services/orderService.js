@@ -1,4 +1,4 @@
-import { orderApi } from "../api";
+import { orderApi } from "../api/orderApi.js";
 
 export async function createOrder(orderPayload) {
   const res = await orderApi.createOrder(orderPayload);

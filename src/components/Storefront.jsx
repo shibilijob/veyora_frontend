@@ -1,20 +1,20 @@
-export { Header, Footer, Shell } from "./commen/SiteLayout";
+export { Header, Footer, Shell } from "./common/SiteLayout";
 export {
   ProductCard,
   ProductGrid,
   EmptyState,
   Breadcrumb,
-} from "./commen/StorefrontPrimitives";
-export { HomePage } from "../pages/HomePage";
-export { ShopPage, SearchPage } from "../pages/ShopPages";
-export { ProductPage } from "../pages/ProductPage";
+} from "./common/StorefrontPrimitives";
+export { HomePage } from "../views/HomePage";
+export { ShopPage, SearchPage } from "../views/ShopPages";
+export { ProductPage } from "../views/ProductPage";
 export {
   WishlistPage,
   CartPage,
   CheckoutPage,
   OrderConfirmationPage,
   OrdersPage,
-} from "../pages/ShoppingPages";
-export { LoginPage, AccountPage } from "../pages/AccountPages";
-export { AdminPage } from "../pages/AdminPage";
-export { AboutPage, InfoPage, NotFound } from "../pages/BrandPages";
+} from "../views/ShoppingPages";
+export { LoginPage, AccountPage } from "../views/AccountPages";
+export { default as AdminPage } from "../app/admin/page";
+export { AboutPage, InfoPage, NotFound } from "../views/BrandPages";

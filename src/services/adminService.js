@@ -1,4 +1,4 @@
-import { adminApi } from "../api";
+import { adminApi } from "../api/adminApi.js";
 import { normalizeCategory, normalizeProduct } from "./catalogService";
 
 function normalizeAdminProduct(product) {
@@ -23,8 +23,8 @@ function normalizeAdminProduct(product) {
   };
 }
 
-export async function getAdminProducts(params = {}) {
-  const res = await adminApi.getProducts(params);
+export async function getAdminProducts(params = {}, signal) {
+  const res = await adminApi.getProducts(params, signal);
   const raw = Array.isArray(res?.products) ? res.products : [];
   return {
     products: raw.map(normalizeAdminProduct).filter(Boolean),
@@ -99,8 +99,8 @@ export async function deleteAdminUploadedImage(publicId) {
   return adminApi.deleteUploadedImage(publicId);
 }
 
-export async function getAdminUsers(params = {}) {
-  const res = await adminApi.getUsers(params);
+export async function getAdminUsers(params = {}, signal) {
+  const res = await adminApi.getUsers(params, signal);
   return Array.isArray(res?.data) ? res.data : [];
 }
 

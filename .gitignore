@@ -7,9 +7,16 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+.vite-temp/
+.cache/
+.turbo/
+out/
+*.tsbuildinfo
 *.local
 
 # Editor directories and files
@@ -22,3 +29,34 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.next/
+.env*
+!.env.example
+.vercel/
+coverage/
+test-results/
+playwright-report/
+*.pem
+*.key
+*.p12
+*.pfx
+*.har
+
+# Local browser state and generated test or profiling output
+playwright/.auth/
+blob-report/
+.nyc_output/
+/screenshots/
+/test-artifacts/
+/playwright-artifacts/
+/.lighthouseci/
+/lighthouse-report*.html
+/lighthouse-report*.json
+*.cpuprofile
+*.heapprofile
+*.heapsnapshot
+/trace.zip
+/.migration-check/
+/.phase5-tools/
+/.phase5-browsers/

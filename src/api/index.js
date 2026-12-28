@@ -1,4 +1,4 @@
-export { apiClient, catalogClient, createAxiosInstance } from "./axiosInstance";
+export { apiClient, createAxiosInstance } from "./axiosInstance";
 export { authClient } from "./authClient";
 export { authApi } from "./authApi";
 export { catalogApi } from "./catalogApi";

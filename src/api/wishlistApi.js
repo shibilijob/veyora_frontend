@@ -1,12 +1,10 @@
-import { apiClient } from "./axiosInstance";
+import { accountRequest } from "./accountRequest.js";
 
 export const wishlistApi = {
-  getWishlist: () => apiClient.get("/wishlist").then((r) => r.data),
+  getWishlist: () => accountRequest("get", "/wishlist"),
   toggleWishlist: (productId) =>
-    apiClient.post("/wishlist/toggle", { productId }).then((r) => r.data),
+    accountRequest("post", "/wishlist/toggle", { productId }),
   moveToBag: (productId) =>
-    apiClient
-      .post(`/wishlist/move-to-bag/${encodeURIComponent(productId)}`)
-      .then((r) => r.data),
-  clearWishlist: () => apiClient.delete("/wishlist/clear").then((r) => r.data),
+    accountRequest("post", `/wishlist/move-to-bag/${encodeURIComponent(productId)}`),
+  clearWishlist: () => accountRequest("delete", "/wishlist/clear"),
 };
