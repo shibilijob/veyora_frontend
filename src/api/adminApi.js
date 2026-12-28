@@ -2,9 +2,9 @@ import { apiClient } from "./axiosInstance";
 
 export const adminApi = {
   // Products (existing product module)
-  getProducts: (params) =>
+  getProducts: (params, signal) =>
     apiClient
-      .get("/product", { params: { includeInactive: "true", ...params } })
+      .get("/product", { params: { includeInactive: "true", ...params }, signal })
       .then((r) => r.data),
   createProduct: (payload) =>
     apiClient.post("/product", payload).then((r) => r.data),
@@ -62,8 +62,8 @@ export const adminApi = {
       .then((r) => r.data),
 
   // Users (existing auth module)
-  getUsers: (params) =>
-    apiClient.get("/auth/users", { params }).then((r) => r.data),
+  getUsers: (params, signal) =>
+    apiClient.get("/auth/users", { params, signal }).then((r) => r.data),
   blockUser: (id) =>
     apiClient
       .patch(`/auth/users/${encodeURIComponent(id)}/block`)

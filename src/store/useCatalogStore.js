@@ -1,11 +1,18 @@
-import { create } from "zustand";
+import { createStore } from "zustand/vanilla";
+import { useScopedStore } from "./context";
 import { getCategories } from "../services/catalogService";
 
-export const useCatalogStore = create((set, get) => ({
+export const useCatalogStore = (selector) => useScopedStore("catalog", selector);
+
+export const createCatalogStore = () => createStore((set, get) => ({
   categories: [],
   categoriesLoaded: false,
   categoriesLoading: false,
   categoriesError: null,
+
+  seedCategories: (categories) => set({
+    categories, categoriesLoaded: true, categoriesError: null, categoriesLoading: false,
+  }),
 
   fetchCategories: async (force = false) => {
     const { categoriesLoaded, categoriesLoading } = get();

@@ -1,11 +1,11 @@
-import { apiClient } from "./axiosInstance";
+import { accountRequest } from "./accountRequest.js";
 
 export const orderApi = {
-  createOrder: (payload) =>
-    apiClient.post("/order", payload).then((r) => r.data),
-  getMyOrders: () => apiClient.get("/order/my-orders").then((r) => r.data),
+  createOrder: ({ idempotencyKey, ...payload }) =>
+    accountRequest("post", "/order", payload, { headers: { "Idempotency-Key": idempotencyKey } }),
+  getMyOrders: () => accountRequest("get", "/order/my-orders"),
   getOrderById: (id) =>
-    apiClient.get(`/order/${encodeURIComponent(id)}`).then((r) => r.data),
+    accountRequest("get", `/order/${encodeURIComponent(id)}`),
   cancelOrder: (id) =>
-    apiClient.patch(`/order/${encodeURIComponent(id)}/cancel`).then((r) => r.data),
+    accountRequest("patch", `/order/${encodeURIComponent(id)}/cancel`),
 };
