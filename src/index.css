@@ -26,3 +26,11 @@
 .detail-heart{border-color:#389fa4;color:#389fa4}
 
 @media (scripting: none){main [style*="opacity:0"],main [style*="opacity: 0"],main [style*="translateY"]{opacity:1!important;transform:none!important}}
+
+/* Scripting can be enabled even when a Next.js chunk fails to load. */
+@keyframes reveal-unhydrated {
+  to { opacity: 1; transform: none; }
+}
+[data-reveal-pending] {
+  animation: reveal-unhydrated 0s 3s forwards;
+}

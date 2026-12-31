@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import { ArrowRight, Heart } from "lucide-react";
 import { m as motion } from "framer-motion";
 import CatalogImage from "../CatalogImage";
+import { revealFallback } from "./revealFallback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice } from "../../utils/format";
@@ -21,6 +22,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0, listi
 
   return (
     <motion.article
+      {...revealFallback}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
