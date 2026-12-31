@@ -3,6 +3,7 @@
 import { useAuthStore } from "../../store/useAuthStore";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { revealFallback } from "./revealFallback";
 import { m as motion, MotionConfig, LazyMotion, domAnimation, useScroll, useSpring, useTransform } from "framer-motion";
 
 const LUXURY_EASE = [0.16, 1, 0.3, 1];
@@ -35,6 +36,7 @@ export function RevealOnScroll({
 }) {
   return (
     <motion.div
+      {...revealFallback}
       initial={{ opacity: 0, y, x }}
       whileInView={{ opacity: 1, y: 0, x: 0 }}
       viewport={{ once: true, amount }}
@@ -70,6 +72,7 @@ export function StaggerGrid({ children, className = "", stagger = 0.07 }) {
 export function StaggerItem({ children, className = "" }) {
   return (
     <motion.div
+      {...revealFallback}
       variants={{
         hidden: { opacity: 0, y: 22 },
         visible: {
